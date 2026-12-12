@@ -1,7 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import Image from "next/image";
 import React, { useEffect, useRef, useState } from "react";
 import Webcam from "react-webcam";
 import { Mic, StopCircle } from "lucide-react";
@@ -206,68 +205,104 @@ function RecordAnswerSection({
   };
 
   return (
-    <div className="flex items-center justify-center flex-col">
-      <div className="flex flex-col mt-20 justify-center items-center bg-black rounded-lg p-5">
-        <Image
-          src={"/webcam.png"}
-          width={200}
-          height={200}
-          alt="webcam"
-          className="absolute"
-        />
+    <section
+      aria-label="Record and review your answer"
+      className="flex flex-col items-center gap-5"
+    >
+      <div className="w-full max-w-[560px] rounded-3xl border bg-white p-3 shadow-sm sm:p-4">
+        <div className="relative aspect-video overflow-hidden rounded-2xl bg-slate-950">
         <Webcam
+          audio={false}
           mirrored={true}
+          className="h-full w-full object-cover"
           style={{
-            height: 500,
-            width: 500,
-            zIndex: 10,
+            height: "100%",
+            width: "100%",
           }}
         />
+          <div className="pointer-events-none absolute bottom-3 left-3 z-10 flex items-center gap-2 rounded-full bg-slate-950/75 px-3 py-1.5 text-xs font-medium text-white backdrop-blur">
+            <span
+              className={`h-2 w-2 rounded-full ${
+                isRecording ? "animate-pulse bg-rose-400" : "bg-emerald-400"
+              }`}
+            />
+            {isRecording ? "Listening" : "Camera preview"}
+          </div>
+        </div>
       </div>
 
-      <div className="mt-4 w-full max-w-md space-y-3">
-        <label htmlFor="answer-transcript" className="text-sm font-medium">
-          Transcript (review or correct it before saving)
+      <div className="w-full max-w-[560px] rounded-3xl border bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div aria-live="polite">
+            <p className="text-sm font-semibold text-slate-950">
+              {isRecording
+                ? "Listening to your answer"
+                : userAnswer
+                  ? "Transcript ready to review"
+                  : "Your answer"}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {isRecording
+                ? "Speak naturally, then stop when you’re finished."
+                : "Speak your answer or type it below. Review the transcript before saving."}
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant={isRecording ? "destructive" : "outline"}
+            className="gap-2"
+            disabled={loading || !mockInterviewQuestion?.[activeQuestionIndex]}
+            onClick={StartStopRecording}
+            aria-pressed={isRecording}
+          >
+            {isRecording ? (
+              <>
+                <StopCircle className="h-4 w-4" aria-hidden="true" />
+                Stop listening
+              </>
+            ) : (
+              <>
+                <Mic className="h-4 w-4" aria-hidden="true" />
+                {userAnswer ? "Record again" : "Record answer"}
+              </>
+            )}
+          </Button>
+        </div>
+
+        <label
+          htmlFor="answer-transcript"
+          className="mt-5 block text-sm font-medium text-slate-800"
+        >
+          Transcript
         </label>
         <Textarea
           id="answer-transcript"
           value={userAnswer}
           onChange={(event) => setUserAnswer(event.target.value)}
-          placeholder="Your spoken answer will appear here. You can also type it."
+          placeholder="Your spoken answer will appear here. You can also type or edit it."
           disabled={loading || isRecording}
+          className="mt-2 min-h-36 resize-y rounded-xl bg-background"
         />
-        <Button
-          type="button"
-          onClick={SaveAnswer}
-          disabled={loading || isRecording || !userAnswer.trim()}
-        >
-          Save Answer & Get Feedback
-        </Button>
-      </div>
-      
-      <Button
-        disabled={loading || !mockInterviewQuestion?.[activeQuestionIndex]}
-        variant="outline"
-        className="my-10"
-        onClick={StartStopRecording}
-      >
-        {isRecording ? (
-          <h2 className="text-red-600 animate-pulse flex gap-2 items-center">
-            <StopCircle />
-            Stop Recording
-          </h2>
-        ) : (
-          <h2 className="text-primary flex gap-2 items-center">
-            <Mic /> {userAnswer ? "Record Again" : "Record Answer"}
-          </h2>
+        <div className="mt-4 flex flex-col-reverse gap-3 border-t pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs leading-5 text-muted-foreground">
+            Your transcript is reviewed before it is saved.
+          </p>
+          <Button
+            type="button"
+            onClick={SaveAnswer}
+            disabled={loading || isRecording || !userAnswer.trim()}
+            className="shrink-0"
+          >
+            Save answer &amp; get feedback
+          </Button>
+        </div>
+        {loading && (
+          <p className="mt-4 text-sm text-muted-foreground" aria-live="polite">
+            {processingMessage}
+          </p>
         )}
-      </Button>
-
-      {isRecording && (
-        <p className="text-red-600">Recording... Speak your answer, then stop.</p>
-      )}
-      {loading && <p className="text-blue-600">{processingMessage}</p>}
-    </div>
+      </div>
+    </section>
   );
 }
 export default RecordAnswerSection;

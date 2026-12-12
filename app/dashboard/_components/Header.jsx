@@ -3,50 +3,67 @@ import { UserButton, useUser } from "@clerk/nextjs";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import React, { useEffect } from "react";
+import React from "react";
+import { Button } from "@/components/ui/button";
 
 function Header() {
-  const { user } = useUser();
-  const path = usePathname();
-  useEffect(() => {
-    console.log(path);
-  }, []);
+  const { isLoaded, isSignedIn } = useUser();
+  const pathname = usePathname();
+  const isDashboard = pathname.startsWith("/dashboard");
 
   return (
-<div className="flex p-4 items-center justify-between bg-secondary shadow-sm">
-  <Link href={"/"} className="flex items-center space-x-2">
-    <Image src={"/logo2.png"} width={50} height={100} alt="logo" />
-    <span className="text-3xl ml-3 font-extrabold">MockMantra</span>
-  </Link>
-  <ul className="hidden md:flex gap-6 ml-auto mr-[40px]">
-    <Link href={"/dashboard"}>
-      <li
-        className={`hover:text-blue-800 hover:font-bold transition-all
-        cursor-pointer
-        ${path == "/dashboard" && "text-blue-800 font-bold"}
-        `}
-      >
-        Dashboard
-      </li>
-    </Link>
+    <header className="sticky top-0 z-40 border-b border-border/80 bg-background/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <Link
+          href="/"
+          className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none"
+          aria-label="MockMantra home"
+        >
+          <Image
+            src="/logo2.png"
+            width={40}
+            height={40}
+            alt=""
+            priority
+            className="h-10 w-10 object-contain"
+          />
+          <span className="text-xl font-bold tracking-tight text-slate-950">
+            Mock<span className="text-primary">Mantra</span>
+          </span>
+        </Link>
 
-   
-    <Link href={"/#howItWorks"}>
-      <li
-        className={`hover:text-blue-800 hover:font-bold transition-all
-        cursor-pointer
-        ${path == "/dashboard/how" && "text-blue-800 font-bold"}
-        `}
-      >
-        How it Works?
-      </li>
-    </Link>
-  </ul>
-  {user?.primaryEmailAddress?.emailAddress != "the.igloo18@gmail.com" && (
-    <UserButton />
-  )}
-</div>
+        <nav aria-label="Main navigation" className="hidden items-center gap-1 sm:flex">
+          <Link
+            href="/dashboard"
+            aria-current={isDashboard ? "page" : undefined}
+            className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+              isDashboard
+                ? "bg-accent text-accent-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+            }`}
+          >
+            Dashboard
+          </Link>
+          <Link
+            href="/#howItWorks"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            How it works
+          </Link>
+        </nav>
 
+        <div className="flex items-center gap-3">
+          {isLoaded &&
+            (isSignedIn ? (
+              <UserButton />
+            ) : (
+              <Button asChild size="sm">
+                <Link href="/sign-in">Sign in</Link>
+              </Button>
+            ))}
+        </div>
+      </div>
+    </header>
   );
 }
 

@@ -1,23 +1,32 @@
-import { UserButton } from '@clerk/nextjs'
-import React from 'react'
-import AddNewInterview from './_components/AddNewInterview'
-import InterviewList from './_components/InterviewList'
+import React from "react";
+import AddNewInterview from "./_components/AddNewInterview";
+import InterviewList from "./_components/InterviewList";
 
 function Dashboard() {
   return (
-    <div className='p-10'>
+    <div className="space-y-10 pt-10 sm:pt-12">
+      <section className="flex flex-col justify-between gap-6 border-b border-border/70 pb-8 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.15em] text-primary">
+            Your practice space
+          </p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl">
+            Welcome back
+          </h1>
+          <p className="mt-2 max-w-xl text-base leading-7 text-muted-foreground">
+            Create a focused mock interview or revisit a session to keep
+            improving.
+          </p>
+        </div>
+      </section>
 
-      <h2 className='font-bold text-3xl text-primary'>Dashboard</h2>
-      <h2 className='text-gray-500'>Create and Start your AI Mockup Interview</h2>
+      <section aria-label="Create an interview">
+        <AddNewInterview />
+      </section>
 
-      <div className='grid grid-cols-1 md:grid-cols-3 my-5 gap-5'>
-        <AddNewInterview/>
-      </div>
-
-      {/* Previous Interview List  */}
-      <InterviewList/>
+      <InterviewList />
     </div>
-  )
+  );
 }
 
-export default Dashboard
+export default Dashboard;
