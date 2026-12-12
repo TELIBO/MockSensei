@@ -1,134 +1,218 @@
+
+
 ```markdown
-# MockMantra
+# 🎯 MockMantra
 
-MockMantra is an interview-practice app for preparing role-specific questions, practicing answers, and reviewing AI-generated feedback.
+**MockMantra** is an AI-powered interview preparation platform designed to help candidates prepare for real-world interviews. It generates role-specific interview questions, allows users to practice through voice or text, and provides AI-generated ratings, feedback, and suggested answers to improve their performance.
 
-## Features
+🚀 **Live Demo:** [MockMantra](https://mock-sensei-dbpl.vercel.app/)
 
-- Create practice sessions for HR, technical, or telephonic interview rounds.
-- Tailor questions to a role, experience level, description, and selected question count.
-- Read questions on screen or have the browser read them aloud.
-- Use browser speech recognition to turn spoken answers into editable text.
-- Review or correct an answer before requesting its rating and feedback.
-- Revisit interview sessions and saved answer feedback from the dashboard.
+---
 
-## Technology
+## ✨ Features
 
-- Next.js 14 App Router and React 18
-- Tailwind CSS and Radix UI-based components
-- Clerk authentication
-- Neon PostgreSQL and Drizzle ORM
-- Groq API for question generation and answer feedback
-- Browser Speech Recognition API for voice input
+- **Custom Interview Sessions:** Create practice sessions for HR, technical, and telephonic interview rounds.
+- **Role-Based Questions:** Generate tailored questions based on job role, experience level, job description, and preferred question count.
+- **Text-to-Speech:** Listen to interview questions using the browser's built-in speech synthesis.
+- **Speech-to-Text:** Answer questions using voice input with browser speech recognition.
+- **Editable Transcripts:** Review and modify speech-to-text transcripts before submitting answers.
+- **AI-Powered Feedback:** Get AI-generated ratings, detailed feedback, and suggested answers.
+- **Interview History:** Revisit previous practice sessions and review saved answers and feedback through the dashboard.
 
-## Requirements
+---
 
-- Node.js 18.17 or newer and npm
-- A Clerk application
-- A Groq API key
-- A Neon PostgreSQL database
-- A browser with speech recognition support and microphone access for voice input (Chrome is recommended)
+## 🛠️ Technology Stack
 
-## Getting Started
+| Technology | Purpose |
+|---|---|
+| Next.js 14 | Full-stack React framework |
+| React 18 | Frontend UI |
+| Tailwind CSS | Styling and responsive design |
+| Radix UI | Accessible UI components |
+| Clerk | Authentication and user management |
+| Neon PostgreSQL | Database |
+| Drizzle ORM | Database queries and schema management |
+| Groq API | AI-powered question generation and answer evaluation |
+| Web Speech API | Speech recognition and text-to-speech |
 
-Clone the repository and install dependencies:
+---
+
+## 📋 Prerequisites
+
+Before running the project, ensure you have:
+
+- Node.js 18.17 or newer
+- npm
+- A [Clerk](https://clerk.com/) application
+- A [Groq](https://console.groq.com/) API key
+- A [Neon](https://neon.tech/) PostgreSQL database
+- A modern browser with microphone access and speech recognition support (Chrome recommended).
+
+---
+
+## 🚀 Getting Started
+
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/TELIBO/MockSensei.git
 cd MockSensei
+```
+
+### 2. Install Dependencies
+
+```bash
 npm install
 ```
 
-Create `.env.local` in the project root:
+### 3. Configure Environment Variables
 
-```dotenv
+Create a `.env.local` file in the project root and add the following variables:
+
+```env
 NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
 CLERK_SECRET_KEY=your_clerk_secret_key
+
 NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
 NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 
 GROQ_API_KEY=your_groq_api_key
 
-# Optional. Defaults to openai/gpt-oss-120b.
+# Optional: Defaults to openai/gpt-oss-120b
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
-Keep secret values out of source control. Do not prefix `GROQ_API_KEY` with `NEXT_PUBLIC_`; the Groq key is used by the server-side API route.
+**Important:**
+- Replace the placeholder values with your own credentials.
+- Never commit `.env.local` or expose secret API keys in client-side code.
+- Keep `GROQ_API_KEY` server-side. Do not prefix it with `NEXT_PUBLIC_`.
 
-### Database Setup
+### 4. Database Configuration
 
-The app uses Neon PostgreSQL with the schema in `utils/schema.js`.
+Configure your own Neon PostgreSQL database connection using environment variables.
 
-Before using the database commands or connecting the app to your own database, configure your own Neon connection. The current source has a database connection hard-coded in `utils/db.js` and `drizzle.config.js`; do not reuse or publish that connection.
+Ensure that the database connection is configured securely on the server side and that the Drizzle configuration uses your database environment variable.
 
-Rotate its credentials and move database access to server-side environment configuration before deploying.
-
-After configuring a database you control, push the schema:
+After configuring your database, push the schema:
 
 ```bash
 npm run db:push
 ```
 
-Start the development server:
+### 5. Run the Development Server
 
 ```bash
 npm run dev
 ```
 
-Open - mock-sensei-dbpl.vercel.app/.
+Open your browser and navigate to:
 
-## Using the App
+http://localhost:3000
 
-1. Sign in, then create a practice session from the dashboard.
-2. Select an interview round and enter the role, experience, job description, and number of questions.
-3. Read each question and answer by speaking or typing.
-4. Review or edit the transcript, then choose **Save answer & get feedback**.
-5. Open the feedback page to review ratings, suggested answers, and coaching notes.
+---
 
-Voice input uses the browser's speech-recognition support. Allow microphone access for the site and select the intended microphone in your browser settings.
+## 💡 How to Use MockMantra
 
-If speech recognition is unavailable, you can type your answer into the transcript field. The app sends the reviewed text to Groq for feedback.
+1. **Sign In:** Authenticate using your Clerk account.
+2. **Create a Session:** Start a new interview practice session from the dashboard.
+3. **Configure Your Interview:** Select the interview round, enter the job role, experience level, job description, and desired number of questions.
+4. **Practice:** Read the generated questions or listen to them using text-to-speech.
+5. **Submit Answers:** Speak your answers or type them manually.
+6. **Review Your Response:** Edit the generated transcript if necessary.
+7. **Get AI Feedback:** Click **Save answer & get feedback** to receive an AI-generated rating, evaluation, and suggested answer.
+8. **Track Your Progress:** Revisit previous interview sessions and review your feedback from the dashboard.
 
-## Available Commands
+---
+
+## 🎙️ Voice Input Support
+
+MockMantra uses the browser's Speech Recognition API for voice-based interview practice.
+
+To use voice input:
+
+- Allow microphone access when prompted.
+- Select the appropriate microphone in your browser settings.
+- Use a supported browser (Chrome recommended).
+
+If speech recognition is unavailable, you can always type your answers manually.
+
+---
+
+## 📂 Project Structure
+
+```text
+MockSensei/
+│
+├── app/
+│   ├── (auth)/                 # Clerk authentication pages
+│   ├── api/
+│   │   └── ai/                 # AI API endpoint
+│   └── dashboard/              # Interview creation and practice
+│
+├── components/
+│   └── ui/                     # Reusable UI components
+│
+├── utils/
+│   ├── db.js                   # Database client
+│   ├── schema.js               # Database schema definitions
+│   └── GroqAIModal.js          # AI API helper
+│
+├── .env.local                  # Environment variables (not committed)
+├── drizzle.config.js           # Drizzle ORM configuration
+└── package.json                # Project dependencies and scripts
+```
+
+---
+
+## 📜 Available Commands
 
 | Command | Description |
-| --- | --- |
-| `npm run dev` | Start the Next.js development server |
+|---|---|
+| `npm run dev` | Start the development server |
 | `npm run build` | Create a production build |
 | `npm run start` | Start the production server |
 | `npm run lint` | Run Next.js linting |
 | `npm run db:push` | Push the Drizzle schema to PostgreSQL |
 | `npm run db:studio` | Open Drizzle Studio |
 
-## Project Structure
+---
 
-```text
-app/
-  (auth)/                 Clerk sign-in and sign-up pages
-  api/ai/                 Authenticated Groq chat-completion endpoint
-  dashboard/              Interview creation, practice, and feedback screens
+## ☁️ Deployment
 
-components/
-  ui/                     Shared UI primitives
+MockMantra is deployed on **Vercel**.
 
-utils/
-  db.js                   Neon/Drizzle database client
-  schema.js               PostgreSQL table definitions
-  GroqAIModal.js          Client helper for the AI API route
+🌐 **Live Application:** https://mock-sensei-dbpl.vercel.app/
+
+For your own deployment:
+
+1. Import the GitHub repository into Vercel.
+2. Configure the required Clerk and Groq environment variables.
+3. Configure your Neon PostgreSQL database connection securely.
+4. Ensure your production database schema is up to date.
+5. Deploy the application.
+
+**Note:** HTTPS is required for browser microphone and speech-recognition functionality.
+
+---
+
+## 🔒 Security
+
+- Keep API keys and database credentials in environment variables.
+- Never expose secret credentials through client-side code.
+- Use server-side database connections.
+- Ensure authentication is enforced on protected API routes.
+- Never commit `.env.local` to GitHub.
+
+---
+
+## 👨‍💻 Author
+
+**Sanjay Sajnani**
+
+- GitHub: [@TELIBO](https://github.com/TELIBO)
+
+---
+
+⭐ If you find MockMantra useful, consider giving the repository a star!
+
 ```
-
-## Deployment Notes
-
-- Configure Clerk and Groq environment variables in the deployment platform.
-- Use a supported Groq model ID in `GROQ_MODEL` if you override the default.
-- Use HTTPS in production; browser microphone and speech-recognition features require a secure context.
-- Rotate any database credentials that have been committed or shared, and keep database access on the server rather than exposing connection strings to browser code.
-
-
-<img width="1896" height="997" alt="Screenshot 2026-12-12 233303" src="https://github.com/user-attachments/assets/5500a1b5-e36e-4366-9ba5-aa7ec37c394a" />
-<img width="1907" height="967" alt="image" src="https://github.com/user-attachments/assets/c3f0bcd7-f882-4ddf-b1a2-ae441b2d80fa" />
-
-
-
-Do not prefix `GROQ_API_KEY` with `NEXT_PUBLIC_`; the key is used only by
-`app/api/ai/route.js` on the Next.js server.
