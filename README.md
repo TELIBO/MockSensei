@@ -44,7 +44,7 @@ Create a `.env.local` file with your server-side Groq credentials:
 ```bash
 GROQ_API_KEY=your_groq_api_key
 # Optional:
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 Do not prefix `GROQ_API_KEY` with `NEXT_PUBLIC_`; the key is used only by

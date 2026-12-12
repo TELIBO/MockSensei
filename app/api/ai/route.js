@@ -28,10 +28,10 @@ export async function POST(request) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: process.env.GROQ_MODEL || "llama-3.3-70b-versatile",
+          model: process.env.GROQ_MODEL || "openai/gpt-oss-120b",
           messages: [{ role: "user", content: prompt }],
           temperature: 0.7,
-          max_tokens: 8192,
+          max_completion_tokens: 8192,
         }),
       }
     );

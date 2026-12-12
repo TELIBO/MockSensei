@@ -26,6 +26,7 @@ import { v4 as uuidv4 } from "uuid";
 import { useUser } from "@clerk/nextjs";
 import moment from "moment";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
 function AddNewInterview() {
   const [openDailog, setOpenDailog] = useState(false);
@@ -39,11 +40,11 @@ function AddNewInterview() {
   const router = useRouter();
   const { user } = useUser();
   const onSubmit = async (e) => {
-    setLoading(true);
     e.preventDefault();
-    console.log(jobPosition, jobDesc, jobExperience, interviewRound);
+    setLoading(true);
 
-   const InputPrompt = `
+    try {
+      const InputPrompt = `
 Job position: ${jobPosition},
 Interview round: ${interviewRound},
 Job Description: ${jobDesc},
@@ -55,24 +56,30 @@ Return ONLY a valid JSON array of objects, where each object has exactly:
 No markdown, no explanations, no extra text — just the JSON array.
 `;
 
-    const result = await chatSession.sendMessage(InputPrompt);
-    const MockJsonResp = result.response
-      .text()
-      .replace("```json", "")
-      .replace("```", "");
-    console.log(MockJsonResp);
-    console.log(JSON.parse(MockJsonResp));
-    setJsonResponse(MockJsonResp);
+      const result = await chatSession.sendMessage(InputPrompt);
+      const MockJsonResp = result.response.text();
+      const questions = JSON.parse(MockJsonResp);
 
-    if (MockJsonResp) {
+      if (
+        !Array.isArray(questions) ||
+        questions.length !== Number(jobQuestions) ||
+        questions.some(
+          (question) =>
+            typeof question?.question !== "string" ||
+            typeof question?.answer !== "string"
+        )
+      ) {
+        throw new Error("Groq returned interview questions in an invalid format.");
+      }
+
+      setJsonResponse(JSON.stringify(questions));
       const resp = await db
         .insert(MockInterview)
         .values({
           mockId: uuidv4(),
-          jsonMockResp: MockJsonResp,
+          jsonMockResp: JSON.stringify(questions),
           interviewRound: interviewRound,
           jobPosition: jobPosition,
-          interviewRound: interviewRound,
           jobDesc: jobDesc,
           jobExperience: jobExperience,
           createdBy: user?.primaryEmailAddress?.emailAddress,
@@ -80,15 +87,16 @@ No markdown, no explanations, no extra text — just the JSON array.
         })
         .returning({ mockId: MockInterview.mockId });
 
-      console.log("Inserted ID:", resp);
       if (resp) {
         setOpenDailog(false);
         router.push("/dashboard/interview/" + resp[0]?.mockId);
       }
-    } else {
-      console.log("ERROR");
+    } catch (error) {
+      console.error("Failed to generate interview:", error);
+      toast.error(error.message || "Failed to generate interview.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
   return (
     <div>
