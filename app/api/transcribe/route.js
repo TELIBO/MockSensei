@@ -51,9 +51,9 @@ export async function POST(request) {
     );
     groqFormData.append(
       "model",
-      process.env.GROQ_TRANSCRIPTION_MODEL || "whisper-large-v3-turbo"
+      process.env.GROQ_TRANSCRIPTION_MODEL || "whisper-large-v3"
     );
-    groqFormData.append("response_format", "json");
+    groqFormData.append("response_format", "verbose_json");
 
     const response = await fetch(
       "https://api.groq.com/openai/v1/audio/transcriptions",
@@ -76,7 +76,20 @@ export async function POST(request) {
       );
     }
 
-    if (typeof data?.text !== "string" || !data.text.trim()) {
+    const segments = Array.isArray(data?.segments) ? data.segments : [];
+    const hasSpeechConfidence = segments.some(
+      (segment) => typeof segment?.no_speech_prob === "number"
+    );
+    const speechSegments = segments.filter(
+      (segment) =>
+        typeof segment?.no_speech_prob === "number" &&
+        segment.no_speech_prob < 0.6
+    );
+    if (
+      typeof data?.text !== "string" ||
+      !data.text.trim() ||
+      (hasSpeechConfidence && speechSegments.length === 0)
+    ) {
       return NextResponse.json(
         { error: "No speech was detected in the recording. Try again." },
         { status: 422 }

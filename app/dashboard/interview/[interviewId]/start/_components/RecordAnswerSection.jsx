@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import Image from "next/image";
 import React, { useEffect, useRef, useState } from "react";
 import Webcam from "react-webcam";
@@ -19,6 +20,7 @@ function RecordAnswerSection({
   const [userAnswer, setUserAnswer] = useState("");
   const { user } = useUser();
   const [loading, setLoading] = useState(false);
+  const [processingMessage, setProcessingMessage] = useState("");
   const [isRecording, setIsRecording] = useState(false);
   const recorderRef = useRef(null);
   const streamRef = useRef(null);
@@ -48,8 +50,9 @@ function RecordAnswerSection({
     };
   }, []);
 
-  const SaveTranscribedAnswer = async (audioBlob, question, questionIndex) => {
+  const TranscribeRecording = async (audioBlob, questionIndex) => {
     setLoading(true);
+    setProcessingMessage("Transcribing your recording...");
 
     try {
       const formData = new FormData();
@@ -73,11 +76,30 @@ function RecordAnswerSection({
         throw new Error(transcriptionData.error || "Transcription failed.");
       }
 
-      const answer = transcriptionData.text;
       if (questionIndex === activeQuestionIndexRef.current) {
-        setUserAnswer(answer);
+        setUserAnswer(transcriptionData.text);
       }
+      toast.success("Recording transcribed. Review your answer before saving.");
+    } catch (error) {
+      console.error("Error transcribing answer:", error);
+      toast.error("Failed to transcribe answer: " + error.message);
+    } finally {
+      setLoading(false);
+      setProcessingMessage("");
+    }
+  };
 
+  const SaveAnswer = async () => {
+    const question = mockInterviewQuestion?.[activeQuestionIndex];
+    const answer = userAnswer.trim();
+    if (!answer || !question) {
+      toast.error("Transcribe or enter an answer before saving.");
+      return;
+    }
+
+    setLoading(true);
+    setProcessingMessage("Generating feedback and saving your answer...");
+    try {
       const feedbackPrompt =
         "Question: " +
         question?.question +
@@ -109,11 +131,13 @@ function RecordAnswerSection({
       });
 
       toast.success("User Answer recorded successfully");
+      setUserAnswer("");
     } catch (error) {
       console.error("Error recording answer:", error);
       toast.error("Failed to record answer: " + error.message);
     } finally {
       setLoading(false);
+      setProcessingMessage("");
     }
   };
 
@@ -152,8 +176,8 @@ function RecordAnswerSection({
         return;
       }
 
-      const recorder = new MediaRecorder(stream);
       streamRef.current = stream;
+      const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;
       chunksRef.current = [];
 
@@ -184,7 +208,7 @@ function RecordAnswerSection({
           return;
         }
 
-        SaveTranscribedAnswer(audioBlob, question, questionIndex);
+        TranscribeRecording(audioBlob, questionIndex);
       };
       recorder.start();
       setIsRecording(true);
@@ -219,8 +243,23 @@ function RecordAnswerSection({
       </div>
 
       {userAnswer && (
-        <div className="mt-4 p-2 bg-blue-50 rounded max-w-md text-sm">
-          <strong>Transcript:</strong> {userAnswer}
+        <div className="mt-4 w-full max-w-md space-y-3">
+          <label htmlFor="answer-transcript" className="text-sm font-medium">
+            Transcript (review or correct it before saving)
+          </label>
+          <Textarea
+            id="answer-transcript"
+            value={userAnswer}
+            onChange={(event) => setUserAnswer(event.target.value)}
+            disabled={loading}
+          />
+          <Button
+            type="button"
+            onClick={SaveAnswer}
+            disabled={loading || !userAnswer.trim()}
+          >
+            Save Answer & Get Feedback
+          </Button>
         </div>
       )}
       
@@ -237,12 +276,15 @@ function RecordAnswerSection({
           </h2>
         ) : (
           <h2 className="text-primary flex gap-2 items-center">
-            <Mic /> Record Answer
+            <Mic /> {userAnswer ? "Record Again" : "Record Answer"}
           </h2>
         )}
       </Button>
 
-      {loading && <p className="text-blue-600">Transcribing and saving your answer...</p>}
+      {isRecording && (
+        <p className="text-red-600">Recording... Speak your answer, then stop.</p>
+      )}
+      {loading && <p className="text-blue-600">{processingMessage}</p>}
     </div>
   );
 }
