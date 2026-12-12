@@ -47,5 +47,8 @@ GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
 ```
 
+<img width="1896" height="997" alt="Screenshot 2026-12-12 233303" src="https://github.com/user-attachments/assets/5500a1b5-e36e-4366-9ba5-aa7ec37c394a" />
+
+
 Do not prefix `GROQ_API_KEY` with `NEXT_PUBLIC_`; the key is used only by
 `app/api/ai/route.js` on the Next.js server.
