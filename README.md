@@ -25,7 +25,7 @@ Instead of generic questions, you get to **choose your own path** – whether it
 - **Next.js** (React + Tailwind + shadcn/ui)  
 - **Clerk** for authentication  
 - **Neon + Drizzle ORM** for database  
-- **Gemini API** for question generation + feedback  
+- **Groq API** for question generation + feedback
 - **Vercel** for deployment  
 
 ---
@@ -37,3 +37,15 @@ Clone it:
 ```bash
 git clone https://github.com/your-username/mockmantra.git
 cd mockmantra
+```
+
+Create a `.env.local` file with your server-side Groq credentials:
+
+```bash
+GROQ_API_KEY=your_groq_api_key
+# Optional:
+GROQ_MODEL=llama-3.3-70b-versatile
+```
+
+Do not prefix `GROQ_API_KEY` with `NEXT_PUBLIC_`; the key is used only by
+`app/api/ai/route.js` on the Next.js server.
