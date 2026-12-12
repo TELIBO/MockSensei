@@ -22,72 +22,33 @@ function RecordAnswerSection({
   const [loading, setLoading] = useState(false);
   const [processingMessage, setProcessingMessage] = useState("");
   const [isRecording, setIsRecording] = useState(false);
-  const recorderRef = useRef(null);
-  const streamRef = useRef(null);
-  const chunksRef = useRef([]);
   const startingRef = useRef(false);
-  const stoppingRef = useRef(false);
+  const recognitionRef = useRef(null);
+  const finalTranscriptRef = useRef("");
   const activeQuestionIndexRef = useRef(activeQuestionIndex);
   activeQuestionIndexRef.current = activeQuestionIndex;
 
   useEffect(() => {
     setUserAnswer("");
-    if (recorderRef.current?.state === "recording") {
-      stoppingRef.current = true;
-      recorderRef.current.stop();
+    finalTranscriptRef.current = "";
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      recognition.onend = null;
+      recognition.stop();
+      recognitionRef.current = null;
     }
     setIsRecording(false);
   }, [activeQuestionIndex]);
 
   useEffect(() => {
     return () => {
-      const recorder = recorderRef.current;
-      if (recorder?.state === "recording") {
-        recorder.onstop = null;
-        recorder.stop();
+      const recognition = recognitionRef.current;
+      if (recognition) {
+        recognition.onend = null;
+        recognition.stop();
       }
-      streamRef.current?.getTracks().forEach((track) => track.stop());
     };
   }, []);
-
-  const TranscribeRecording = async (audioBlob, questionIndex) => {
-    setLoading(true);
-    setProcessingMessage("Transcribing your recording...");
-
-    try {
-      const formData = new FormData();
-      const extension = audioBlob.type.includes("mp4")
-        ? "mp4"
-        : audioBlob.type.includes("ogg")
-          ? "ogg"
-          : "webm";
-      formData.append(
-        "file",
-        audioBlob,
-        `answer.${extension}`
-      );
-
-      const transcriptionResponse = await fetch("/api/transcribe", {
-        method: "POST",
-        body: formData,
-      });
-      const transcriptionData = await transcriptionResponse.json();
-      if (!transcriptionResponse.ok) {
-        throw new Error(transcriptionData.error || "Transcription failed.");
-      }
-
-      if (questionIndex === activeQuestionIndexRef.current) {
-        setUserAnswer(transcriptionData.text);
-      }
-      toast.success("Recording transcribed. Review your answer before saving.");
-    } catch (error) {
-      console.error("Error transcribing answer:", error);
-      toast.error("Failed to transcribe answer: " + error.message);
-    } finally {
-      setLoading(false);
-      setProcessingMessage("");
-    }
-  };
 
   const SaveAnswer = async () => {
     const question = mockInterviewQuestion?.[activeQuestionIndex];
@@ -141,16 +102,14 @@ function RecordAnswerSection({
     }
   };
 
-  const StartStopRecording = async () => {
-    const activeRecorder = recorderRef.current;
-    if (activeRecorder?.state === "recording") {
-      stoppingRef.current = true;
-      activeRecorder.stop();
-      setIsRecording(false);
+  const StartStopRecording = () => {
+    const recognition = recognitionRef.current;
+    if (isRecording && recognition) {
+      recognition.stop();
       return;
     }
 
-    if (startingRef.current || stoppingRef.current) {
+    if (startingRef.current) {
       return;
     }
 
@@ -163,60 +122,79 @@ function RecordAnswerSection({
 
     startingRef.current = true;
     try {
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
         throw new Error(
-          "Audio recording is not supported in this browser. Try a current version of Chrome or Edge."
+          "Built-in speech recognition is not available in this browser. Try Chrome or type your answer below."
         );
       }
 
       setUserAnswer("");
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (questionIndex !== activeQuestionIndexRef.current) {
-        stream.getTracks().forEach((track) => track.stop());
-        return;
-      }
-
-      streamRef.current = stream;
-      const recorder = new MediaRecorder(stream);
-      recorderRef.current = recorder;
-      chunksRef.current = [];
-
-      recorder.ondataavailable = (event) => {
-        if (event.data.size > 0) {
-          chunksRef.current.push(event.data);
-        }
-      };
-      recorder.onerror = (event) => {
-        toast.error(event.error?.message || "The microphone recording failed.");
-      };
-      recorder.onstop = () => {
-        stoppingRef.current = false;
-        setIsRecording(false);
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        if (recorderRef.current === recorder) {
-          recorderRef.current = null;
-        }
-
-        const audioBlob = new Blob(chunksRef.current, {
-          type: recorder.mimeType || "audio/webm",
-        });
-        chunksRef.current = [];
-
-        if (!audioBlob.size) {
-          toast.error("No audio was captured. Check your microphone and try again.");
+      finalTranscriptRef.current = "";
+      const speechRecognition = new SpeechRecognition();
+      speechRecognition.continuous = true;
+      speechRecognition.interimResults = true;
+      speechRecognition.lang = "en-US";
+      speechRecognition.onresult = (event) => {
+        if (questionIndex !== activeQuestionIndexRef.current) {
           return;
         }
 
-        TranscribeRecording(audioBlob, questionIndex);
+        let interimTranscript = "";
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          const transcript = result[0]?.transcript?.trim();
+          if (!transcript) {
+            continue;
+          }
+          if (result.isFinal) {
+            finalTranscriptRef.current = [
+              finalTranscriptRef.current,
+              transcript,
+            ]
+              .filter(Boolean)
+              .join(" ");
+          } else {
+            interimTranscript = [interimTranscript, transcript]
+              .filter(Boolean)
+              .join(" ");
+          }
+        }
+
+        setUserAnswer(
+          [finalTranscriptRef.current, interimTranscript]
+            .filter(Boolean)
+            .join(" ")
+        );
       };
-      recorder.start();
+      speechRecognition.onerror = (event) => {
+        const messages = {
+          "audio-capture": "No microphone was found. Check your microphone connection.",
+          "not-allowed": "Microphone access was blocked. Allow microphone access in your browser.",
+          "service-not-allowed": "The browser speech recognition service is unavailable.",
+          "no-speech": "No speech was detected. Try speaking closer to the microphone.",
+          network: "The browser speech recognition service could not be reached.",
+        };
+        if (event.error !== "aborted") {
+          toast.error(
+            messages[event.error] || `Speech recognition failed: ${event.error}.`
+          );
+        }
+      };
+      speechRecognition.onend = () => {
+        if (recognitionRef.current === speechRecognition) {
+          recognitionRef.current = null;
+        }
+        setIsRecording(false);
+      };
+      recognitionRef.current = speechRecognition;
+      speechRecognition.start();
       setIsRecording(true);
     } catch (error) {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-      recorderRef.current = null;
       toast.error(error.message || "Could not start microphone recording.");
+      recognitionRef.current = null;
+      setIsRecording(false);
     } finally {
       startingRef.current = false;
     }
@@ -242,26 +220,25 @@ function RecordAnswerSection({
         />
       </div>
 
-      {userAnswer && (
-        <div className="mt-4 w-full max-w-md space-y-3">
-          <label htmlFor="answer-transcript" className="text-sm font-medium">
-            Transcript (review or correct it before saving)
-          </label>
-          <Textarea
-            id="answer-transcript"
-            value={userAnswer}
-            onChange={(event) => setUserAnswer(event.target.value)}
-            disabled={loading}
-          />
-          <Button
-            type="button"
-            onClick={SaveAnswer}
-            disabled={loading || !userAnswer.trim()}
-          >
-            Save Answer & Get Feedback
-          </Button>
-        </div>
-      )}
+      <div className="mt-4 w-full max-w-md space-y-3">
+        <label htmlFor="answer-transcript" className="text-sm font-medium">
+          Transcript (review or correct it before saving)
+        </label>
+        <Textarea
+          id="answer-transcript"
+          value={userAnswer}
+          onChange={(event) => setUserAnswer(event.target.value)}
+          placeholder="Your spoken answer will appear here. You can also type it."
+          disabled={loading || isRecording}
+        />
+        <Button
+          type="button"
+          onClick={SaveAnswer}
+          disabled={loading || isRecording || !userAnswer.trim()}
+        >
+          Save Answer & Get Feedback
+        </Button>
+      </div>
       
       <Button
         disabled={loading || !mockInterviewQuestion?.[activeQuestionIndex]}
