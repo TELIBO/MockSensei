@@ -25,7 +25,7 @@ Instead of generic questions, you get to **choose your own path** – whether it
 - **Next.js** (React + Tailwind + shadcn/ui)  
 - **Clerk** for authentication  
 - **Neon + Drizzle ORM** for database  
-- **Groq API** for question generation + feedback
+- **Groq API** for question generation, answer feedback, and speech transcription
 - **Vercel** for deployment  
 
 ---

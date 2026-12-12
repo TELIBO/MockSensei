@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 
 export async function POST(request) {
   try {
+    if (!auth().userId) {
+      return NextResponse.json(
+        { error: "You must be signed in to generate an AI response." },
+        { status: 401 }
+      );
+    }
+
     const { prompt } = await request.json();
 
     if (!prompt || typeof prompt !== "string") {

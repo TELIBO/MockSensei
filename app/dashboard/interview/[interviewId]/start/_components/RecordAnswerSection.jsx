@@ -1,9 +1,8 @@
 "use client";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Webcam from "react-webcam";
-import useSpeechToText from "react-hook-speech-to-text";
 import { Mic, StopCircle } from "lucide-react";
 import { toast } from "sonner";
 import { chatSession } from "@/utils/GroqAIModal";
@@ -20,104 +19,182 @@ function RecordAnswerSection({
   const [userAnswer, setUserAnswer] = useState("");
   const { user } = useUser();
   const [loading, setLoading] = useState(false);
-  const {
-    error,
-    interimResult,
-    isRecording,
-    results,
-    startSpeechToText,
-    stopSpeechToText,
-    setResults,
-  } = useSpeechToText({
-    continuous: true,
-    useLegacyResults: false,
-  });
+  const [isRecording, setIsRecording] = useState(false);
+  const recorderRef = useRef(null);
+  const streamRef = useRef(null);
+  const chunksRef = useRef([]);
+  const startingRef = useRef(false);
+  const stoppingRef = useRef(false);
+  const activeQuestionIndexRef = useRef(activeQuestionIndex);
+  activeQuestionIndexRef.current = activeQuestionIndex;
 
-  useEffect(() => {
-    results?.map((result) =>
-      setUserAnswer((prevAns) => prevAns + result?.transcript)
-    );
-  }, [results]);
-
-  // Clear answers when question changes
   useEffect(() => {
     setUserAnswer("");
-    setResults([]);
+    if (recorderRef.current?.state === "recording") {
+      stoppingRef.current = true;
+      recorderRef.current.stop();
+    }
+    setIsRecording(false);
   }, [activeQuestionIndex]);
 
-  // Modified this useEffect to prevent multiple calls
   useEffect(() => {
-    if (!isRecording && userAnswer?.length > 10) {
-      // Add a small delay and check if we're not already processing
-      const timer = setTimeout(() => {
-        if (!loading) {
-          UpdateUserAnswer();
-        }
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [isRecording, userAnswer]); // Added isRecording as dependency
+    return () => {
+      const recorder = recorderRef.current;
+      if (recorder?.state === "recording") {
+        recorder.onstop = null;
+        recorder.stop();
+      }
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+    };
+  }, []);
 
-const StartStopRecording = async () => {
-    if (isRecording) {
-      stopSpeechToText();
-    } else {
-      // Clear any previous results before starting new recording
-      setUserAnswer("");
-      setResults([]);
-      startSpeechToText();
-    }
-  };
-
-  const UpdateUserAnswer = async () => {
-    console.log("Processing answer:", userAnswer);
+  const SaveTranscribedAnswer = async (audioBlob, question, questionIndex) => {
     setLoading(true);
-    
+
     try {
+      const formData = new FormData();
+      const extension = audioBlob.type.includes("mp4")
+        ? "mp4"
+        : audioBlob.type.includes("ogg")
+          ? "ogg"
+          : "webm";
+      formData.append(
+        "file",
+        audioBlob,
+        `answer.${extension}`
+      );
+
+      const transcriptionResponse = await fetch("/api/transcribe", {
+        method: "POST",
+        body: formData,
+      });
+      const transcriptionData = await transcriptionResponse.json();
+      if (!transcriptionResponse.ok) {
+        throw new Error(transcriptionData.error || "Transcription failed.");
+      }
+
+      const answer = transcriptionData.text;
+      if (questionIndex === activeQuestionIndexRef.current) {
+        setUserAnswer(answer);
+      }
+
       const feedbackPrompt =
         "Question: " +
-        mockInterviewQuestion[activeQuestionIndex]?.question +
+        question?.question +
         ", User Answer: " +
-        userAnswer +
+        answer +
         ". Based only on this question and answer, please provide: " +
         "1) A numeric rating out of 5 for the answer. " +
         "2) Feedback highlighting specific areas for improvement, if any, in 3 to 5 concise lines. " +
         "Return ONLY a valid JSON object with two fields: 'rating' (number) and 'feedback' (string).";
 
       const result = await chatSession.sendMessage(feedbackPrompt);
-      const mockJsonResp = result.response
-        .text()
-        .replace("json", "")
-        .replace("", "");
-      
-      console.log("AI Response:", mockJsonResp);
-      
-      const JsonFeedbackResp = JSON.parse(mockJsonResp);
-      
-      const resp = await db.insert(UserAnswer).values({
+      const feedback = JSON.parse(result.response.text());
+      if (
+        typeof feedback?.rating !== "number" ||
+        typeof feedback?.feedback !== "string"
+      ) {
+        throw new Error("Groq returned feedback in an invalid format.");
+      }
+
+      await db.insert(UserAnswer).values({
         mockIdRef: interviewData?.mockId,
-        question: mockInterviewQuestion[activeQuestionIndex]?.question,
-        correctAns: mockInterviewQuestion[activeQuestionIndex]?.answer,
-        userAns: userAnswer,
-        feedback: JsonFeedbackResp?.feedback,
-        rating: JsonFeedbackResp?.rating,
+        question: question?.question,
+        correctAns: question?.answer,
+        userAns: answer,
+        feedback: feedback.feedback,
+        rating: String(feedback.rating),
         userEmail: user?.primaryEmailAddress?.emailAddress,
         createdAt: moment().format("DD-MM-yyyy"),
       });
 
-      console.log("Database insert result:", resp);
-
-      if (resp) {
-        toast.success("User Answer recorded successfully");
-        setUserAnswer("");
-        setResults([]);
-      }
+      toast.success("User Answer recorded successfully");
     } catch (error) {
-      console.error("Error in UpdateUserAnswer:", error);
-      toast.error("Failed to save answer: " + error.message);
+      console.error("Error recording answer:", error);
+      toast.error("Failed to record answer: " + error.message);
     } finally {
-      setResults([]);
       setLoading(false);
+    }
+  };
+
+  const StartStopRecording = async () => {
+    const activeRecorder = recorderRef.current;
+    if (activeRecorder?.state === "recording") {
+      stoppingRef.current = true;
+      activeRecorder.stop();
+      setIsRecording(false);
+      return;
+    }
+
+    if (startingRef.current || stoppingRef.current) {
+      return;
+    }
+
+    const questionIndex = activeQuestionIndex;
+    const question = mockInterviewQuestion?.[questionIndex];
+    if (!question) {
+      toast.error("Wait for the interview question to load before recording.");
+      return;
+    }
+
+    startingRef.current = true;
+    try {
+      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        throw new Error(
+          "Audio recording is not supported in this browser. Try a current version of Chrome or Edge."
+        );
+      }
+
+      setUserAnswer("");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (questionIndex !== activeQuestionIndexRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+
+      const recorder = new MediaRecorder(stream);
+      streamRef.current = stream;
+      recorderRef.current = recorder;
+      chunksRef.current = [];
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          chunksRef.current.push(event.data);
+        }
+      };
+      recorder.onerror = (event) => {
+        toast.error(event.error?.message || "The microphone recording failed.");
+      };
+      recorder.onstop = () => {
+        stoppingRef.current = false;
+        setIsRecording(false);
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        if (recorderRef.current === recorder) {
+          recorderRef.current = null;
+        }
+
+        const audioBlob = new Blob(chunksRef.current, {
+          type: recorder.mimeType || "audio/webm",
+        });
+        chunksRef.current = [];
+
+        if (!audioBlob.size) {
+          toast.error("No audio was captured. Check your microphone and try again.");
+          return;
+        }
+
+        SaveTranscribedAnswer(audioBlob, question, questionIndex);
+      };
+      recorder.start();
+      setIsRecording(true);
+    } catch (error) {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+      recorderRef.current = null;
+      toast.error(error.message || "Could not start microphone recording.");
+    } finally {
+      startingRef.current = false;
     }
   };
 
@@ -141,15 +218,14 @@ const StartStopRecording = async () => {
         />
       </div>
 
-      {/* Debug info - remove this after testing */}
       {userAnswer && (
         <div className="mt-4 p-2 bg-blue-50 rounded max-w-md text-sm">
-          <strong>Current Answer:</strong> {userAnswer.substring(0, 100)}...
+          <strong>Transcript:</strong> {userAnswer}
         </div>
       )}
       
       <Button
-        disabled={loading}
+        disabled={loading || !mockInterviewQuestion?.[activeQuestionIndex]}
         variant="outline"
         className="my-10"
         onClick={StartStopRecording}
@@ -166,9 +242,7 @@ const StartStopRecording = async () => {
         )}
       </Button>
 
-      {loading && (
-        <p className="text-blue-600">Processing your answer...</p>
-      )}
+      {loading && <p className="text-blue-600">Transcribing and saving your answer...</p>}
     </div>
   );
 }
