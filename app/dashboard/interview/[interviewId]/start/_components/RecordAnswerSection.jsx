@@ -24,13 +24,15 @@ function RecordAnswerSection({
   const [isRecording, setIsRecording] = useState(false);
   const startingRef = useRef(false);
   const recognitionRef = useRef(null);
-  const finalTranscriptRef = useRef("");
+  const latestTranscriptRef = useRef("");
+  const recognitionErrorRef = useRef(null);
   const activeQuestionIndexRef = useRef(activeQuestionIndex);
   activeQuestionIndexRef.current = activeQuestionIndex;
 
   useEffect(() => {
     setUserAnswer("");
-    finalTranscriptRef.current = "";
+    latestTranscriptRef.current = "";
+    recognitionErrorRef.current = null;
     const recognition = recognitionRef.current;
     if (recognition) {
       recognition.onend = null;
@@ -131,7 +133,8 @@ function RecordAnswerSection({
       }
 
       setUserAnswer("");
-      finalTranscriptRef.current = "";
+      latestTranscriptRef.current = "";
+      recognitionErrorRef.current = null;
       const speechRecognition = new SpeechRecognition();
       speechRecognition.continuous = true;
       speechRecognition.interimResults = true;
@@ -141,34 +144,27 @@ function RecordAnswerSection({
           return;
         }
 
-        let interimTranscript = "";
-        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const finalTranscript = [];
+        const interimTranscript = [];
+        for (let index = 0; index < event.results.length; index += 1) {
           const result = event.results[index];
           const transcript = result[0]?.transcript?.trim();
           if (!transcript) {
             continue;
           }
           if (result.isFinal) {
-            finalTranscriptRef.current = [
-              finalTranscriptRef.current,
-              transcript,
-            ]
-              .filter(Boolean)
-              .join(" ");
+            finalTranscript.push(transcript);
           } else {
-            interimTranscript = [interimTranscript, transcript]
-              .filter(Boolean)
-              .join(" ");
+            interimTranscript.push(transcript);
           }
         }
 
-        setUserAnswer(
-          [finalTranscriptRef.current, interimTranscript]
-            .filter(Boolean)
-            .join(" ")
-        );
+        const transcript = [...finalTranscript, ...interimTranscript].join(" ");
+        latestTranscriptRef.current = transcript;
+        setUserAnswer(transcript);
       };
       speechRecognition.onerror = (event) => {
+        recognitionErrorRef.current = event.error;
         const messages = {
           "audio-capture": "No microphone was found. Check your microphone connection.",
           "not-allowed": "Microphone access was blocked. Allow microphone access in your browser.",
@@ -185,6 +181,15 @@ function RecordAnswerSection({
       speechRecognition.onend = () => {
         if (recognitionRef.current === speechRecognition) {
           recognitionRef.current = null;
+        }
+        if (
+          questionIndex === activeQuestionIndexRef.current &&
+          !latestTranscriptRef.current &&
+          !recognitionErrorRef.current
+        ) {
+          toast.error(
+            "No speech was transcribed. Check your selected microphone and try speaking again."
+          );
         }
         setIsRecording(false);
       };
