@@ -123,7 +123,7 @@ utils/
 - Use a supported Groq model ID in `GROQ_MODEL` if you override the default.
 - Use HTTPS in production; browser microphone and speech-recognition features require a secure context.
 - Rotate any database credentials that have been committed or shared, and keep database access on the server rather than exposing connection strings to browser code.
-```
+
 
 <img width="1896" height="997" alt="Screenshot 2026-12-12 233303" src="https://github.com/user-attachments/assets/5500a1b5-e36e-4366-9ba5-aa7ec37c394a" />
 <img width="1907" height="967" alt="image" src="https://github.com/user-attachments/assets/c3f0bcd7-f882-4ddf-b1a2-ae441b2d80fa" />
