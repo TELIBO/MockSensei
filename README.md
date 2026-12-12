@@ -75,7 +75,7 @@ Start the development server:
 npm run dev
 ```
 
-Open http://localhost:3000.
+Open - mock-sensei-dbpl.vercel.app/.
 
 ## Using the App
 
