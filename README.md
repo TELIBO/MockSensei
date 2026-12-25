@@ -8,7 +8,7 @@
 
 **MockMantra** is an AI-powered interview preparation platform designed to help candidates prepare for real-world interviews. It generates role-specific interview questions, allows users to practice through voice or text, and provides AI-generated ratings, feedback, and suggested answers to improve their performance.
 
-🚀 **Live Demo:** [MockMantra](https://mock-sensei-dbpl.vercel.app/)
+🚀 **Live Demo:** [MockMantra](https://mock-mantra-sanjay-sajnani.vercel.app/)
 
 ---
 ```
